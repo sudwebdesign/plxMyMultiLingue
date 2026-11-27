@@ -802,7 +802,7 @@ class plxMyMultiLingue extends plxPlugin {
 		# On édite les pages statiques
 		if(!empty($_POST)) {
 			# Controle de l'accès à la page en fonction du profil de l'utilisateur connecté
-			$plxAdmin->checkProfil(PROFIL_MANAGER);
+			$plxAdmin->checkProfil(PROFIL_ADMIN, PROFIL_MANAGER);
 			$plxAdmin->editStatiques($_POST);#Fix lost path lng on next gen (old maybe work) # Before editConf /!\
 			$plxAdmin->editConfiguration(!empty($_POST['homeStatic']) ? array('homestatic'=>$_POST['homeStatic'][0]) : array('homestatic'=>''));
 			header('Location: statiques.php');
