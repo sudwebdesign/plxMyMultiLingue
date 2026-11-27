@@ -494,7 +494,7 @@ class plxMyMultiLingue extends plxPlugin {
 				$deplng = plxUtils::getValue($iTags['deplng'][$i]);
 				$this->aStats[$number]['deplng'] = plxUtils::getValue($values[$deplng]['value']);
 			} else {
-				$this->aStats[$number]['deplng'] = array();
+				$this->aStats[$number]['deplng'] = '';
 			}
 ?><?php
 	}
@@ -512,7 +512,7 @@ class plxMyMultiLingue extends plxPlugin {
 					$art['deplng'][$val[0]] = $val[1];
 				}
 			} else {
-				$art["deplng"] = null;
+				$art['deplng'] = '';
 			}
 ?><?php
 	}
@@ -745,7 +745,7 @@ class plxMyMultiLingue extends plxPlugin {
 		echo '<?php ';?>$art['deplng'] = $result['deplng'];?><?php
 	}
 	public function AdminArticleInitData() {
-		echo '<?php ';?>$art['deplng'] = null;?><?php
+		echo '<?php ';?>$art['deplng'] = '';?><?php
 	}
 
 	/**
