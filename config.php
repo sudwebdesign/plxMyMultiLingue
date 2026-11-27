@@ -56,14 +56,15 @@ if(!empty($_POST)) {
 
 # Récupération des langues sélectionnées
 $flags = $plxPlugin->getParam('flags');
-$aFlags = $flags!='' ? explode(',', $flags) : array() ;
+$aFlags = $flags!='' ? explode(',', $flags) : array() ; # int keys
 $labels = $plxPlugin->getParam('labels');
 $aLabels = $labels!='' ? unserialize($labels) : $Labels;
 $display = $plxPlugin->getParam('display')!='' ? $plxPlugin->getParam('display') : 'flag';
 $user_lang = $plxPlugin->getParam('user_lang') == '' ? 0 : $plxPlugin->getParam('user_lang');
 
 # Récupération et tri des langues en fonction des préférences de l'utilisateur
-$aLangs = array_merge($aFlags, array_diff(plxUtils::getLangs(), $aFlags));
+$aLangs = array_keys(plxUtils::getLangs()); # Juste les lettres ('fr 🇫🇷' devient 'fr') + clés INT (IMPORTANT)
+$aLangs = array_merge($aFlags, array_diff($aLangs, $aFlags)); # On tri
 
 $lang_medias_folder = $plxPlugin->getParam('lang_medias_folder')=='' ? 0 : $plxPlugin->getParam('lang_medias_folder');
 $lang_style = $plxPlugin->getParam('lang_style')=='' ? 0 : $plxPlugin->getParam('lang_style');
@@ -85,8 +86,6 @@ $lang_style = $plxPlugin->getParam('lang_style')=='' ? 0 : $plxPlugin->getParam(
 			# Initialisation de l'ordre
 			$num = 0;
 			foreach($aLangs as $flag) {
-				# On garde les lettres 'fr 🇫🇷' devient 'fr'
-				$flag = preg_replace('/[^a-z]/s', '', $flag);
 				$order = ++$num;
 				echo '<tr class="line-'.($num%2).'">';
 				$selected = in_array($flag,$aFlags)?'checked="checked" ':'';
