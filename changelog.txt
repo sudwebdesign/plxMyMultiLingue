@@ -1,5 +1,10 @@
 Todo? Dépendances de cette catégorie : liste des identifiants par langue (option)
 
+version 0.9.3 (27/11/2026)
+[+] Langues: Ukrainien & Grec (+ variables par ordre alphabétique) : Up langs: alphabetical order + ua & gr (autotranslated)
+Fix init public statique: aStats deplng (+ unification vers '') si aucune liaison a une page (autre langue)
+Fix config: duplication des choix sélectionnés : mauvaise fusion des tableaux de langue (clés str vs int)
+
 version 0.9.2 (27/11/2026)
 Fix config: flags + petites améliorations
 Fix class: dynamic properties, on utilise le tableau `aConf` de plXMotor
