@@ -25,7 +25,7 @@ $Labels = [
 if(!empty($_POST)) {
 	$array1=array();
 	$array2=array();
-	if(isset($_POST['flags']) AND sizeof($_POST['flags'])>0) {
+	if(isset($_POST['flags']) AND count($_POST['flags'])>0) {
 		foreach($_POST['flags'] as $flag) {
 			$array1[$flag] = $_POST['order'][$flag];
 			$array2[$flag] = $_POST['label'][$flag];
@@ -34,7 +34,7 @@ if(!empty($_POST)) {
 		function pmmlcmp($a, $b) {return intval($a>$b);}# Fonction de comparaison
 		uasort($array1, 'pmmlcmp');#Fix Deprecated: Function create_function() is deprecated
 	}
-	$plxPlugin->setParam('flags', implode(",",array_keys($array1)), 'string');
+	$plxPlugin->setParam('flags', implode(',',array_keys($array1)), 'string');
 	$plxPlugin->setParam('labels', serialize($array2), 'cdata');
 	$plxPlugin->setParam('lang_medias_folder', $_POST['lang_medias_folder'], 'numeric');
 	$plxPlugin->setParam('lang_style', $_POST['lang_style'], 'numeric');

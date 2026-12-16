@@ -227,6 +227,19 @@ class plxMyMultiLingue extends plxPlugin {
 	 * @author	Stephane F
 	 **/
 	public function onUpdate() {
+		# PluXml 5.10x, path() verifie si le fichier existe
+		# On récupère les langues configurées (ou vide sinon)
+		$flags = explode(',', strval($this->getParam('flags')));
+		if(!empty($flags)) {
+ 			$items = explode(' ', 'articles statiques commentaires medias');
+			foreach($flags as $lang) {
+				# On crée les (ou change le mtime)
+				touch(PLX_ROOT.PLX_CONFIG_PATH.$lang.'/categories.xml');
+				touch(PLX_ROOT.PLX_CONFIG_PATH.$lang.'/statiques.xml');
+				touch(PLX_ROOT.PLX_CONFIG_PATH.$lang.'/tags.xml');
+			}
+		}
+
 		# demande de mise à jour du cache css
 		return array('cssCache' => true);
 	}
@@ -237,31 +250,37 @@ class plxMyMultiLingue extends plxPlugin {
 	 **/
 	public function mkDirs() {
 
-		$plxAdmin = plxAdmin::getInstance();
+		# On récupère les langues configurées (ou vide sinon)
+		$flags = explode(',', strval($this->getParam('flags')));
+		if(!empty($flags)) {
+			$plxMotor = plxMotor::getInstance();
+			# On nettoie les chemins
+			$racine['articles']     = str_replace('/'.$this->lang.'/', '/', $plxMotor->aConf['racine_articles']);
+			$racine['statiques']    = str_replace('/'.$this->lang.'/', '/', $plxMotor->aConf['racine_statiques']);
+			$racine['commentaires'] = str_replace('/'.$this->lang.'/', '/', $plxMotor->aConf['racine_commentaires']);
+			$racine['medias']       = str_replace('/'.$this->lang.'/', '/', $plxMotor->aConf['medias']);
+			# Tableau des dossier a créer
+			$items = explode(' ', 'articles statiques commentaires medias');
+			foreach($flags as $lang) {
+				foreach($items as $item) {
+					if(!is_dir(PLX_ROOT.$racine[$item].$lang)) {
+						mkdir(PLX_ROOT.$racine[$item].$lang, 0755, true);
+					}
+				}
 
-		# on nettoie les chemins
-		$racine_articles = str_replace('/'.$this->lang.'/', '/', $plxAdmin->aConf['racine_articles']);
-		$racine_statiques = str_replace('/'.$this->lang.'/', '/', $plxAdmin->aConf['racine_statiques']);
-		$racine_commentaires =  str_replace('/'.$this->lang.'/', '/', $plxAdmin->aConf['racine_commentaires']);
-		$racine_medias = str_replace('/'.$this->lang.'/', '/', $plxAdmin->aConf['medias']);
-
-		if(isset($_POST['flags'])) {
-			foreach($_POST['flags'] as $lang) {
-				if(!is_dir(PLX_ROOT.$racine_articles.$lang))
-					mkdir(PLX_ROOT.$racine_articles.$lang, 0755, true);
-				if(!is_dir(PLX_ROOT.$racine_statiques.$lang))
-					mkdir(PLX_ROOT.$racine_statiques.$lang, 0755, true);
-				if(!is_dir(PLX_ROOT.$racine_commentaires.$lang))
-					mkdir(PLX_ROOT.$racine_commentaires.$lang, 0755, true);
-				if(!is_dir(PLX_ROOT.$racine_medias.$lang))
-					mkdir(PLX_ROOT.$racine_medias.$lang, 0755, true);
-				if(!is_dir(PLX_ROOT.PLX_CONFIG_PATH.$lang))
+				if(!is_dir(PLX_ROOT.PLX_CONFIG_PATH.$lang)) {
 					mkdir(PLX_ROOT.PLX_CONFIG_PATH.$lang, 0755, true);
+				}
+
+				# On sécurise un peu
 				plxUtils::write('',PLX_ROOT.PLX_CONFIG_PATH.$lang.'/index.html');
 				plxUtils::write("<Files *>\n\tOrder allow,deny\n\tDeny from all\n</Files>",PLX_ROOT.PLX_CONFIG_PATH.$lang.'/.htaccess');
+				# path() de PluXml 5.10 verifie si le fichier existe
+				touch(PLX_ROOT.PLX_CONFIG_PATH.$lang.'/categories.xml');
+				touch(PLX_ROOT.PLX_CONFIG_PATH.$lang.'/statiques.xml');
+				touch(PLX_ROOT.PLX_CONFIG_PATH.$lang.'/tags.xml');
 			}
 		}
-
 	}
 	/**
 	* Pour garder la compatibilité ascendante et montante (Origin PluXml 5.7)
@@ -426,7 +445,7 @@ class plxMyMultiLingue extends plxPlugin {
 						xml_parser_set_option($parser,XML_OPTION_CASE_FOLDING,0);
 						xml_parser_set_option($parser,XML_OPTION_SKIP_WHITE,0);
 						xml_parse_into_struct($parser,$data,$values,$iTags);
-						xml_parser_free($parser);
+						PHP_VERSION_ID < 80000 && xml_parser_free($parser); unset($parser);
 						if(isset($iTags['statique']) AND isset($iTags['name'])) {
 							$nb = sizeof($iTags['name']);
 							$size=ceil(sizeof($iTags['statique'])/$nb);
@@ -855,7 +874,7 @@ class plxMyMultiLingue extends plxPlugin {
 							xml_parser_set_option($parser,XML_OPTION_CASE_FOLDING,0);
 							xml_parser_set_option($parser,XML_OPTION_SKIP_WHITE,0);
 							xml_parse_into_struct($parser,$data,$values,$iTags);
-							xml_parser_free($parser);
+							PHP_VERSION_ID < 80000 && xml_parser_free($parser); unset($parser);
 							if(isset($iTags['statique']) AND isset($iTags['name'])) {
 								$nb = sizeof($iTags['name']);
 								$size=ceil(sizeof($iTags['statique'])/$nb);
@@ -967,25 +986,31 @@ class plxMyMultiLingue extends plxPlugin {
 
 	/**
 	 * Méthode qui modifie les liens en tenant compte de la langue courante et de la réécriture d'urls
+	 *
+	 * En relatif et une seule ligne a changer (au cas où)
+	 * Propriété de plxMotor utilisé: racine si le moteur de PluXml est inferieur a 5.10 sinon racine_path
+	 *
 	 * @author	Stephane F, Thomas Ingles
 	 **/
 	public function IndexEnd() {
 
 		$lang = $_SESSION['default_lang']==$this->lang ? '' : $this->lang.'/';
 echo '<?php $mml_lang="'.$lang.'";'; ?>
-		$output = strtr($output, array(
-			'href="'.$plxMotor->racine.'"' => 'href="'.$plxMotor->racine.$mml_lang.'"',
-			$plxMotor->racine.'article' => $plxMotor->racine.$mml_lang.'article',
-			$plxMotor->racine.'static' => $plxMotor->racine.$mml_lang.'static',
-			$plxMotor->racine.'categorie' => $plxMotor->racine.$mml_lang.'categorie',
-			$plxMotor->racine.'tag' => $plxMotor->racine.$mml_lang.'tag',
-			$plxMotor->racine.'archives' => $plxMotor->racine.$mml_lang.'archives',
-			$plxMotor->racine.'feed/' => $plxMotor->racine.'feed/'.$mml_lang,
-			$plxMotor->racine.'page' => $plxMotor->racine.$mml_lang.'page',
-			$plxMotor->racine.'blog' => $plxMotor->racine.$mml_lang.'blog',
-			PLX_PLUGINS => $plxMotor->aConf['racine_plugins'],
-			'href="'.$plxMotor->racine.$_SESSION['default_lang'].'/' => 'href="'.$plxMotor->racine
-		));
+		$mml_root = property_exists('plxMotor', 'racine_path') ? $plxMotor->racine_path : $plxMotor->racine; # (One line: Since 0.9.4)
+		$output = strtr($output, [
+			"href='" . $mml_root . "'"                             => "href='" . $mml_root . $mml_lang . "'",
+			'href="' . $mml_root . '"'                             => 'href="' . $mml_root . $mml_lang . '"',
+			$mml_root . 'article'                                  => $mml_root . $mml_lang . 'article',
+			$mml_root . 'static'                                   => $mml_root . $mml_lang . 'static',
+			$mml_root . 'categorie'                                => $mml_root . $mml_lang . 'categorie',
+			$mml_root . 'tag'                                      => $mml_root . $mml_lang . 'tag',
+			$mml_root . 'archives'                                 => $mml_root . $mml_lang . 'archives',
+			$mml_root . 'feed/'                                    => $mml_root . 'feed/' . $mml_lang,
+			$mml_root . 'page'                                     => $mml_root . $mml_lang . 'page',
+			$mml_root . 'blog'                                     => $mml_root . $mml_lang . 'blog',
+			PLX_PLUGINS                                            => $plxMotor->aConf['racine_plugins'],
+			'href="' . $mml_root . $_SESSION['default_lang'] . '/' => 'href="' . $mml_root
+		]);
 ?><?php
 	}
 
